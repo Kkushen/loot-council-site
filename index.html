@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loot Council · Wipe On Your Own Time</title>
+<meta name="description" content="Loot council for Wipe On Your Own Time, WoW Forever: who gets the most from each drop, simmed.">
+<link rel="preload" href="assets/fonts/inter.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2l8 3v6.2c0 5-3.4 9.1-8 10.8-4.6-1.7-8-5.8-8-10.8V5z' fill='%23121214' stroke='%23d4a84f' stroke-width='1.6'/%3E%3Cpath d='M12 6.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z' fill='%23d4a84f'/%3E%3C/svg%3E">
+<script src="js/data.js"></script><script src="js/d3.min.js"></script><script src="js/runtime.js"></script>
+</head><body>
+<meta name="dash-one-writer">
+<meta name="dash-form" content="freeform">
+
+<div class="lc" data-read lang="en">
+
+<header class="lc-top" id="top">
+  <div class="lc-brand"><svg class="lc-crest" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l8 3v6.2c0 5-3.4 9.1-8 10.8-4.6-1.7-8-5.8-8-10.8V5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6.5l1.6 3.3 3.6.5-2.6 2.5.6 3.6-3.2-1.7-3.2 1.7.6-3.6-2.6-2.5 3.6-.5z" fill="currentColor"/></svg><h1 class="lc-title">Loot Council</h1><span class="lc-title-sub">WoW Forever</span></div>
+  <nav class="lc-tabs" role="tablist" aria-label="Sections" id="tabs">
+    <button type="button" role="tab" class="lc-tab" data-tab="loot" aria-selected="true"><svg class="lc-glyph" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8l-2.5 3.2A7 7 0 1 1 10.5 7.2zM10 14h4M12 12v4"/></svg><span>Loot decision</span></button>
+    <button type="button" role="tab" class="lc-tab" data-tab="raiders" aria-selected="false"><svg class="lc-glyph" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20c0-3.3 2.7-5 6-5s6 1.7 6 5M16 5.2a3 3 0 0 1 0 5.6M18 15c2 .6 3 2.3 3 5"/></svg><span>Raiders</span></button>
+    <button type="button" role="tab" class="lc-tab" data-tab="examples" aria-selected="false"><svg class="lc-glyph" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h16v9H4zM4 10l2-5h12l2 5M12 10v4M10 14h4"/></svg><span>Raid loot</span></button>
+    <button type="button" role="tab" class="lc-tab" data-tab="comp" aria-selected="false"><svg class="lc-glyph" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span>Raid comp</span></button>
+    <button type="button" role="tab" class="lc-tab" data-tab="stats" aria-selected="false"><svg class="lc-glyph" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-8M10 20V5M15 20v-6M20 20V9M3 20h19"/></svg><span>Stats</span></button>
+  </nav>
+  <div class="lc-tabs-more" role="tablist" aria-label="More">
+    <button type="button" role="tab" class="lc-tab" data-tab="guide" aria-selected="false"><svg class="lc-glyph" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5zM5 20.5A2.5 2.5 0 0 0 7.5 23H19v-5"/></svg><span>Spec guide</span></button>
+    <button type="button" role="tab" class="lc-tab" data-tab="method" aria-selected="false"><svg class="lc-glyph" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.6v.4"/></svg><span>Method</span></button>
+  </div>
+</header>
+
+
+<main class="lc-main">
+
+<!-- ================= LOOT DECISION ================= -->
+<section class="lc-tabpage" id="loot" aria-labelledby="loot-h">
+  <h2 class="lc-vh" id="loot-h">Loot decision</h2>
+  <div class="lc-grid">
+    <div class="lc-panel lc-span-4" id="drop-panel">
+      <div class="lc-panel-head"><h3>The drop</h3></div>
+      <label class="lc-field lc-ls">Search raid loot <input type="search" id="ls-q" placeholder="Item or boss, e.g. Strataspike" autocomplete="off" aria-controls="loot-search"></label>
+      <div class="lc-ls-res" data-draw="loot-search" data-source="raiders raider_sims" id="loot-search"></div>
+      <div class="lc-droptip" data-draw="drop-tip" data-source="raiders raider_sims raid_items" id="drop-tip"></div>
+      <details class="lc-more" id="hand-box">
+        <summary>Any other item, or stats by hand</summary>
+        <label class="lc-field">Any item <input type="search" id="i-find" list="i-list" placeholder="e.g. Drake Fang Talisman" autocomplete="off"></label>
+        <datalist id="i-list" data-draw="item-list" data-source="raid_items"></datalist>
+        <details class="lc-more" id="paste-box">
+          <summary>Paste an item <button type="button" class="lc-i" aria-label="In game, type /lc item and shift-click the item, then copy the text it shows. A tooltip copied as text works too." data-tip="In game, type /lc item and shift-click the item, then copy the text it shows. A tooltip copied as text works too.">?</button></summary>
+          <textarea id="i-paste" class="lc-paste" rows="3" placeholder="LCI:{...} or the item's tooltip text" aria-label="Pasted item"></textarea>
+          <div class="lc-row"><button type="button" class="lc-btn" id="i-paste-btn">Read the item</button></div>
+        </details>
+        <div class="lc-pair">
+          <label class="lc-field">Slot <select class="dash-select" id="i-slot" aria-label="Slot of the drop">
+            <option value="Head">Head</option><option value="Neck" selected>Neck</option><option value="Shoulder">Shoulder</option><option value="Back">Back</option><option value="Chest">Chest</option><option value="Wrist">Wrist</option><option value="Hands">Hands</option><option value="Waist">Waist</option><option value="Legs">Legs</option><option value="Feet">Feet</option><option value="Finger">Finger</option><option value="Trinket">Trinket</option><option value="Two-hand">Two-hand weapon</option><option value="One-hand">One-hand weapon</option><option value="Main hand">Main-hand weapon</option><option value="Off hand">Off-hand weapon</option><option value="Held in off hand">Held in off hand / shield</option><option value="Ranged">Ranged, wand or relic</option></select></label>
+          <label class="lc-field">Weapon <select class="dash-select" id="i-wtype" aria-label="Weapon type of the drop"><option value="Any" selected>Not a weapon</option><option value="Axe">Axe</option><option value="Dagger">Dagger</option><option value="Fist">Fist</option><option value="Mace">Mace</option><option value="Polearm">Polearm</option><option value="Staff">Staff</option><option value="Sword">Sword</option><option value="Bow">Bow</option><option value="Crossbow">Crossbow</option><option value="Gun">Gun</option><option value="Thrown">Thrown</option><option value="Wand">Wand</option><option value="Shield">Shield</option><option value="Idol">Idol</option><option value="Libram">Libram</option><option value="Totem">Totem</option></select></label>
+          <label class="lc-field">Armor <select class="dash-select" id="i-armor" aria-label="Armor type of the drop">
+            <option value="None" selected>None</option><option value="Cloth">Cloth</option><option value="Leather">Leather</option><option value="Mail">Mail</option><option value="Plate">Plate</option></select></label>
+        </div>
+        <div class="lc-stats" id="i-stats">
+          <label>Str <input placeholder="–" type="number" min="0" step="1" data-istat="str"></label>
+          <label>Agi <input placeholder="–" type="number" min="0" step="1" data-istat="agi"></label>
+          <label>Int <input placeholder="–" type="number" min="0" step="1" data-istat="int"></label>
+          <label>AP <input placeholder="–" type="number" min="0" step="1" data-istat="ap"></label>
+          <label>Spell power <input placeholder="–" type="number" min="0" step="1" data-istat="sp"></label>
+          <label>Hit <input placeholder="–" type="number" min="0" step="1" data-istat="hit"></label>
+          <label>Crit <input placeholder="–" type="number" min="0" step="1" data-istat="crit"></label>
+          <label>Haste <input placeholder="–" type="number" min="0" step="1" data-istat="haste"></label>
+          <label>Expertise <input placeholder="–" type="number" min="0" step="1" data-istat="exp"></label>
+          <label>MH DPS <input placeholder="–" type="number" min="0" step="0.1" data-istat="mh_dps"></label>
+          <label>OH DPS <input placeholder="–" type="number" min="0" step="0.1" data-istat="oh_dps"></label>
+          <label>Ranged DPS <input placeholder="–" type="number" min="0" step="0.1" data-istat="rng_dps"></label>
+        </div>
+        <details class="lc-more">
+          <summary>More stats</summary>
+          <div class="lc-stats" id="i-stats-more">
+            <label>Spi <input placeholder="–" type="number" min="0" step="1" data-istat="spi"></label>
+            <label>Ranged AP <input placeholder="–" type="number" min="0" step="1" data-istat="rap"></label>
+            <label>Shadow dmg <input placeholder="–" type="number" min="0" step="1" data-istat="sp_shadow"></label>
+            <label>Fire dmg <input placeholder="–" type="number" min="0" step="1" data-istat="sp_fire"></label>
+            <label>Frost dmg <input placeholder="–" type="number" min="0" step="1" data-istat="sp_frost"></label>
+            <label>Arcane dmg <input placeholder="–" type="number" min="0" step="1" data-istat="sp_arcane"></label>
+            <label>Nature dmg <input placeholder="–" type="number" min="0" step="1" data-istat="sp_nature"></label>
+            <label>Holy dmg <input placeholder="–" type="number" min="0" step="1" data-istat="sp_holy"></label>
+            <label>Armor pen <input placeholder="–" type="number" min="0" step="1" data-istat="arp"></label>
+            <label>Spell pen <input placeholder="–" type="number" min="0" step="1" data-istat="spen"></label>
+            <label>MP5 <input placeholder="–" type="number" min="0" step="1" data-istat="mp5"></label>
+          </div>
+        </details>
+      </details>
+      <details class="lc-more" id="current-box">
+        <summary>Compare with one item <button type="button" class="lc-i" aria-label="Fill this to see each spec's net upgrade over one specific item, for a raider who isn't imported." data-tip="Fill this to see each spec's net upgrade over one specific item, for a raider who isn't imported.">?</button></summary>
+        <label class="lc-field">Find their current item <input type="search" id="c-find" list="i-list" placeholder="e.g. Mark of Fordring" autocomplete="off"></label>
+        <div class="lc-stats" id="c-stats">
+          <label>Str <input placeholder="–" type="number" min="0" step="1" data-cstat="str"></label>
+          <label>Agi <input placeholder="–" type="number" min="0" step="1" data-cstat="agi"></label>
+          <label>Int <input placeholder="–" type="number" min="0" step="1" data-cstat="int"></label>
+          <label>AP <input placeholder="–" type="number" min="0" step="1" data-cstat="ap"></label>
+          <label>Spell power <input placeholder="–" type="number" min="0" step="1" data-cstat="sp"></label>
+          <label>Hit <input placeholder="–" type="number" min="0" step="1" data-cstat="hit"></label>
+          <label>Crit <input placeholder="–" type="number" min="0" step="1" data-cstat="crit"></label>
+          <label>Haste <input placeholder="–" type="number" min="0" step="1" data-cstat="haste"></label>
+          <label>Expertise <input placeholder="–" type="number" min="0" step="1" data-cstat="exp"></label>
+          <label>MH DPS <input placeholder="–" type="number" min="0" step="0.1" data-cstat="mh_dps"></label>
+          <label>OH DPS <input placeholder="–" type="number" min="0" step="0.1" data-cstat="oh_dps"></label>
+          <label>Ranged DPS <input placeholder="–" type="number" min="0" step="0.1" data-cstat="rng_dps"></label>
+        </div>
+        <button type="button" class="lc-btn lc-btn-sm" id="c-clear">Clear</button>
+      </details>
+      <p class="lc-hint lc-note-sm" data-draw="item-note" data-source="raid_items">—</p>
+      <div class="lc-row"><button type="button" class="lc-btn lc-btn-primary" id="i-calc">Calculate</button><button type="button" class="lc-btn lc-btn-quiet" id="i-clear">Clear the drop</button></div>
+      <div class="lc-qd" data-draw="quick-drops" data-source="raiders raider_sims" id="quick-drops"></div>
+    </div>
+
+    <div class="lc-span-8 lc-stack">
+      <div class="lc-verdict" data-draw="verdict" data-source="raiders spec_weights spec_builds" id="verdict"></div>
+      <div class="lc-panel" id="raider-rank-panel">
+        <div class="lc-panel-head"><h3>Your raiders <button type="button" class="lc-i" aria-label="Upgrade is the drop minus the item it replaces (the weaker ring or trinket; main and off hand together for a two-hander), minus any set bonus lost. Enchants are left out. Gold means it clears your 1% rule; sim means it was simmed in that raider's own gear." data-tip="Upgrade is the drop minus the item it replaces (the weaker ring or trinket; main and off hand together for a two-hander), minus any set bonus lost. Enchants are left out. Gold means it clears your 1% rule; sim means it was simmed in that raider's own gear.">?</button></h3>
+          <div class="lc-row lc-rrbar"><label class="lc-tbsel"><span>Armor</span><select class="dash-select" data-rrsel="rrArmor" aria-label="Armor"><option value="all">All</option><option value="Cloth">Cloth</option><option value="Leather">Leather</option><option value="Mail">Mail</option><option value="Plate">Plate</option></select></label><label class="lc-tbsel"><span>Role</span><select class="dash-select" data-rrsel="rrRole" aria-label="Role"><option value="all">All</option><option value="Melee">Melee</option><option value="Ranged">Ranged</option><option value="Caster">Caster</option></select></label><label class="lc-tbsel"><span>Sort</span><select class="dash-select" data-rrsel="rrSort" aria-label="Sort"><option value="up">Upgrade</option><option value="dps">DPS</option></select></label><label class="lc-inline"><input type="checkbox" id="rr-all"> Show who can't use it</label></div>
+        </div>
+        <div class="lc-rankwrap" data-draw="raider-rank" data-source="raiders spec_weights spec_builds raid_items raider_sims" id="raider-rank"></div>
+      </div>
+      <div class="lc-panel" id="spec-claims">
+        <div class="lc-panel-head"><h3>Every DPS spec <button type="button" class="lc-i" aria-label="How much of the drop's stat budget is in stats the spec wants: 100% means all of it is in the spec's best stat. It shows what kind of item this is, whatever how strong the spec is. Bold specs have a claim at your claim line; specs under half the best fit are not interested. Hover a bar for the DPS it adds." data-tip="How much of the drop's stat budget is in stats the spec wants: 100% means all of it is in the spec's best stat. It shows what kind of item this is, whatever how strong the spec is. Bold specs have a claim at your claim line; specs under half the best fit are not interested. Hover a bar for the DPS it adds.">?</button></h3></div>
+        <div class="lc-check" data-draw="itemcheck" data-source="spec_weights spec_builds" id="item-check"></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ================= RAIDERS ================= -->
+<section class="lc-tabpage" id="raiders" aria-labelledby="raiders-h" hidden>
+  <h2 class="lc-vh" id="raiders-h">Raiders</h2>
+  <div class="lc-toolbar lc-rbar">
+    <label class="lc-tbsel"><span>Role</span><select class="dash-select" data-rsel="rfRole" aria-label="Role"><option value="all">All roles</option><option value="Tank">Tanks</option><option value="Healer">Healers</option><option value="Melee">Melee</option><option value="Ranged">Ranged</option><option value="Caster">Casters</option></select></label>
+    <label class="lc-tbsel"><span>Armor</span><select class="dash-select" data-rsel="rfArmor" aria-label="Armor"><option value="all">All armor</option><option value="Cloth">Cloth</option><option value="Leather">Leather</option><option value="Mail">Mail</option><option value="Plate">Plate</option></select></label>
+    <label class="lc-tbsel"><span>Sims</span><select class="dash-select" data-rsel="rfSim" aria-label="Sims"><option value="all">Everyone</option><option value="yes">Simmed</option><option value="no">Not simmed</option></select></label>
+    <span class="lc-hint lc-tb-push" data-draw="import-status" data-source="raiders">—</span>
+    <details class="lc-pop lc-pop-r" id="pop-import">
+      <summary class="lc-pill-btn"><svg class="lc-glyph" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Import</summary>
+      <div class="lc-pop-body lc-pop-import">
+        <textarea id="r-import" class="lc-paste" rows="4" placeholder="Paste the addon export (LC1:…)" aria-label="Export text from the addon"></textarea>
+        <div class="lc-row"><button type="button" class="lc-btn lc-btn-primary" id="r-import-btn">Import</button><button type="button" class="lc-btn lc-btn-quiet" id="r-clear">Clear all</button><button type="button" class="lc-btn lc-btn-danger" id="r-clear-yes" hidden>Delete all raiders</button></div>
+        <p class="lc-pop-note">In game: /lc, Scan group, then Copy export.</p>
+      </div>
+    </details>
+  </div>
+  <div class="lc-rlayout">
+    <aside class="lc-roster" data-draw="raiders" data-source="raiders spec_builds raid_items talent_trees enchants raider_sims bis" id="raider-list" aria-label="Raiders"></aside>
+    <div class="lc-rpanel" id="raider-detail-panel">
+      <div class="lc-detail" data-draw="raider-detail" data-source="raiders spec_builds spec_weights raid_items enchants talent_trees raider_sims bis" id="raider-detail"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= EXAMPLES ================= -->
+<section class="lc-tabpage" id="examples" aria-labelledby="examples-h" hidden>
+  <h2 class="lc-vh" id="examples-h">Raid loot</h2>
+  <div class="lc-toolbar">
+    <span class="lc-tb-label">Show</span>
+    <div class="lc-seg" role="radiogroup" aria-label="Show who it goes to">
+      <button type="button" class="lc-seg-b" data-xmode="sims" aria-pressed="true">Sims</button>
+      <button type="button" class="lc-seg-b" data-xmode="classes" aria-pressed="false">Specs</button>
+    </div>
+    <span class="lc-tb-sep"></span>
+    <span class="lc-tb-label">Group</span>
+    <div class="lc-seg" role="radiogroup" aria-label="Group items by">
+      <button type="button" class="lc-seg-b" data-xgroup="armor" aria-pressed="false">Armor</button>
+      <button type="button" class="lc-seg-b" data-xgroup="role" aria-pressed="false">Role</button>
+      <button type="button" class="lc-seg-b" data-xgroup="boss" aria-pressed="true">Boss</button>
+    </div>
+    <span class="lc-tb-sep"></span>
+    <span class="lc-tb-label">Armor</span>
+    <div class="lc-seg" role="radiogroup" aria-label="Armor rule">
+      <button type="button" class="lc-seg-b" data-armor="own" aria-pressed="true">Own type</button>
+      <button type="button" class="lc-seg-b" data-armor="lower" aria-pressed="false">Lower allowed</button>
+    </div>
+    <span class="lc-tb-sep"></span>
+    <div class="lc-clsbar" role="group" aria-label="Classes">
+      <button type="button" class="lc-cls" data-class="Warrior" aria-pressed="true" title="Warrior" aria-label="Warrior"><img src="assets/classes/warrior.png" width="22" height="22" alt="" draggable="false"></button>
+      <button type="button" class="lc-cls" data-class="Paladin" aria-pressed="true" title="Paladin" aria-label="Paladin"><img src="assets/classes/paladin.png" width="22" height="22" alt="" draggable="false"></button>
+      <button type="button" class="lc-cls" data-class="Hunter" aria-pressed="true" title="Hunter" aria-label="Hunter"><img src="assets/classes/hunter.png" width="22" height="22" alt="" draggable="false"></button>
+      <button type="button" class="lc-cls" data-class="Rogue" aria-pressed="true" title="Rogue" aria-label="Rogue"><img src="assets/classes/rogue.png" width="22" height="22" alt="" draggable="false"></button>
+      <button type="button" class="lc-cls" data-class="Shaman" aria-pressed="true" title="Shaman" aria-label="Shaman"><img src="assets/classes/shaman.png" width="22" height="22" alt="" draggable="false"></button>
+      <button type="button" class="lc-cls" data-class="Druid" aria-pressed="true" title="Druid" aria-label="Druid"><img src="assets/classes/druid.png" width="22" height="22" alt="" draggable="false"></button>
+      <button type="button" class="lc-cls" data-class="Priest" aria-pressed="true" title="Priest" aria-label="Priest"><img src="assets/classes/priest.png" width="22" height="22" alt="" draggable="false"></button>
+      <button type="button" class="lc-cls" data-class="Mage" aria-pressed="true" title="Mage" aria-label="Mage"><img src="assets/classes/mage.png" width="22" height="22" alt="" draggable="false"></button>
+      <button type="button" class="lc-cls" data-class="Warlock" aria-pressed="true" title="Warlock" aria-label="Warlock"><img src="assets/classes/warlock.png" width="22" height="22" alt="" draggable="false"></button>
+      <button type="button" class="lc-cls lc-cls-all" data-allclasses="1" title="All classes">All</button>
+    </div>
+    <span class="lc-tb-sep"></span>
+    <select class="dash-select" id="x-raid" aria-label="Raid"><option value="" selected>All raids</option><option value="Barrow Deeps">Barrow Deeps</option><option value="Hyjal Summit">Hyjal Summit</option><option value="Onyxia's Lair">Onyxia's Lair</option></select>
+    <span class="lc-tb-push"></span>
+    <label class="lc-inline" title="Hide items with tank or healing stats"><input type="checkbox" id="x-roles" checked> No tank/heal</label>
+    <label class="lc-inline" title="Also list drops nobody gains from"><input type="checkbox" id="x-all"> All drops</label>
+    <button type="button" class="lc-i" aria-label="Every drop of the current raids. Sims: each of your raiders simmed in wowsims in their own gear with the drop swapped in, so procs, set bonuses and the hit cap are counted; the biggest DPS gains first. Specs: the damage specs whose stats the drop fits best." data-tip="Every drop of the current raids. Sims: each of your raiders simmed in wowsims in their own gear with the drop swapped in, so procs, set bonuses and the hit cap are counted; the biggest DPS gains first. Specs: the damage specs whose stats the drop fits best." data-align="right">?</button>
+  </div>
+  <div class="lc-xlist" data-draw="examples" data-source="spec_weights spec_builds raiders raid_items raider_sims" id="examples-grid"></div>
+</section>
+
+<!-- ================= SPEC GUIDE ================= -->
+<section class="lc-tabpage" id="comp" aria-labelledby="comp-h" hidden>
+  <h2 class="lc-vh" id="comp-h">Raid comp</h2>
+  <div class="lc-comp" data-draw="comp" data-source="comp raiders spec_builds spec_weights raid_items raider_sims" id="comp-board"></div>
+</section>
+
+
+
+<section class="lc-tabpage" id="guide" aria-labelledby="guide-h" hidden>
+  <h2 class="lc-vh" id="guide-h">Spec guide</h2>
+  <div class="lc-toolbar">
+    <div class="lc-seg" role="radiogroup" aria-label="Role">
+      <button type="button" class="lc-seg-b" data-grole="all" aria-pressed="true">All</button>
+      <button type="button" class="lc-seg-b" data-grole="Melee" aria-pressed="false">Melee</button>
+      <button type="button" class="lc-seg-b" data-grole="Ranged" aria-pressed="false">Ranged</button>
+      <button type="button" class="lc-seg-b" data-grole="Caster" aria-pressed="false">Casters</button>
+    </div>
+    <span class="lc-tb-sep"></span><span class="lc-glegend"><span class="lc-g-S"><span class="lc-grade">S</span>85%+ of the best stat</span><span class="lc-g-A"><span class="lc-grade">A</span>60–85%</span><span class="lc-g-B"><span class="lc-grade">B</span>35–60%</span><span class="lc-g-C"><span class="lc-grade">C</span>10–35%</span></span>
+    <button type="button" class="lc-i" aria-label="Each bar is what a point of item budget spent on that stat is worth to the spec, as a share of its best stat. Hit is shown apart, measured in that best stat, because it only counts up to the spec's own cap. The gauge shows where the sim's set sits against that cap. Click a spec for its full profile." data-tip="Each bar is what a point of item budget spent on that stat is worth to the spec, as a share of its best stat. Hit is shown apart, measured in that best stat, because it only counts up to the spec's own cap. The gauge shows where the sim's set sits against that cap. Click a spec for its full profile.">?</button>
+  </div>
+  <div class="lc-guide" data-draw="guide" data-source="spec_weights spec_builds stat_costs" id="guide-grid"></div>
+</section>
+
+<!-- ================= STATS ================= -->
+<section class="lc-tabpage" id="stats" aria-labelledby="stats-h" hidden>
+  <h2 class="lc-vh" id="stats-h">Stats</h2>
+  <div class="lc-subnav" role="tablist" aria-label="Stats views">
+    <button type="button" role="tab" class="lc-subtab" data-sub-go="mix" aria-selected="true">Overview <span>/ Splits</span></button>
+    <button type="button" role="tab" class="lc-subtab" data-sub-go="duel" aria-selected="false">Head to head</button>
+    <button type="button" role="tab" class="lc-subtab" data-sub-go="weights" aria-selected="false">Stat matrix</button>
+    <button type="button" role="tab" class="lc-subtab" data-sub-go="map" aria-selected="false">3-stat map</button>
+  </div>
+  <div class="lc-toolbar lc-statsbar">
+    <label class="lc-tbsel"><span>Spec</span><select class="dash-select" id="g-spec" aria-label="Spec"><option value="Warrior Arms">Warrior Arms</option><option value="Warrior Fury (2H)">Warrior Fury (2H)</option><option value="Warrior Fury (DW)">Warrior Fury (DW)</option><option value="Paladin Retribution (Unsealed Wrath)">Paladin Retribution (Unsealed Wrath)</option><option value="Hunter Beast Mastery">Hunter Beast Mastery</option><option value="Hunter Marksmanship">Hunter Marksmanship</option><option value="Hunter Survival (Melee)">Hunter Survival (Melee)</option><option value="Hunter Survival (Weave)">Hunter Survival (Weave)</option><option value="Rogue Assassination (Mutilate)">Rogue Assassination (Mutilate)</option><option value="Rogue Combat (Daggers)">Rogue Combat (Daggers)</option><option value="Rogue Combat (Swords)" selected>Rogue Combat (Swords)</option><option value="Rogue Subtlety">Rogue Subtlety</option><option value="Shaman Elemental">Shaman Elemental</option><option value="Shaman Enhancement">Shaman Enhancement</option><option value="Druid Balance">Druid Balance</option><option value="Druid Feral (Cat)">Druid Feral (Cat)</option><option value="Priest Shadow">Priest Shadow</option><option value="Mage Arcane">Mage Arcane</option><option value="Mage Fire">Mage Fire</option><option value="Mage Frost">Mage Frost</option><option value="Mage Frostfire">Mage Frostfire</option><option value="Warlock Affliction (SM/Ruin)">Warlock Affliction (SM/Ruin)</option><option value="Warlock Affliction (Wrack)">Warlock Affliction (Wrack)</option><option value="Warlock Demonology (Fire Brand)">Warlock Demonology (Fire Brand)</option><option value="Warlock Demonology (Shadow Brand)">Warlock Demonology (Shadow Brand)</option><option value="Warlock Destruction">Warlock Destruction</option></select></label>
+    <label class="lc-tbsel"><span>Item budget</span><span class="lc-range"><input type="range" id="g-budget" min="10" max="120" step="1" value="60" aria-label="Item budget"><output id="g-budget-out">60</output></span></label>
+    <span class="lc-hint lc-tb-push">Budget 60 ≈ an epic ring or neck · 120 ≈ a chest or two-hander</span>
+  </div>
+<!-- ================= STAT MIX ================= -->
+<div class="lc-sub" id="mix" data-sub="mix" aria-labelledby="mix-h">
+  <h2 class="lc-vh" id="mix-h">Stat mix</h2>
+  <div class="lc-toolbar lc-mixbar">
+    <label class="lc-inline lc-shared">Spec <select class="dash-select" id="m-spec" aria-label="Spec"><option value="Warrior Arms">Warrior Arms</option><option value="Warrior Fury (2H)">Warrior Fury (2H)</option><option value="Warrior Fury (DW)">Warrior Fury (DW)</option><option value="Paladin Retribution (Unsealed Wrath)">Paladin Retribution (Unsealed Wrath)</option><option value="Hunter Beast Mastery">Hunter Beast Mastery</option><option value="Hunter Marksmanship">Hunter Marksmanship</option><option value="Hunter Survival (Melee)">Hunter Survival (Melee)</option><option value="Hunter Survival (Weave)">Hunter Survival (Weave)</option><option value="Rogue Assassination (Mutilate)">Rogue Assassination (Mutilate)</option><option value="Rogue Combat (Daggers)">Rogue Combat (Daggers)</option><option value="Rogue Combat (Swords)" selected>Rogue Combat (Swords)</option><option value="Rogue Subtlety">Rogue Subtlety</option><option value="Shaman Elemental">Shaman Elemental</option><option value="Shaman Enhancement">Shaman Enhancement</option><option value="Druid Balance">Druid Balance</option><option value="Druid Feral (Cat)">Druid Feral (Cat)</option><option value="Priest Shadow">Priest Shadow</option><option value="Mage Arcane">Mage Arcane</option><option value="Mage Fire">Mage Fire</option><option value="Mage Frost">Mage Frost</option><option value="Mage Frostfire">Mage Frostfire</option><option value="Warlock Affliction (SM/Ruin)">Warlock Affliction (SM/Ruin)</option><option value="Warlock Affliction (Wrack)">Warlock Affliction (Wrack)</option><option value="Warlock Demonology (Fire Brand)">Warlock Demonology (Fire Brand)</option><option value="Warlock Demonology (Shadow Brand)">Warlock Demonology (Shadow Brand)</option><option value="Warlock Destruction">Warlock Destruction</option></select></label>
+    <span class="lc-inline">Stats <select class="dash-select" id="m-a" aria-label="Stat 1"><option value="str" selected>Strength</option><option value="agi">Agility</option><option value="int">Intellect</option><option value="spi">Spirit</option><option value="ap">Attack power</option><option value="sp">Spell power</option><option value="crit">Crit rating</option><option value="haste">Haste rating</option><option value="spen">Spell penetration</option><option value="mp5">Mana per 5</option><option value="hit">Hit rating</option><option value="exp">Expertise rating</option></select><select class="dash-select" id="m-b" aria-label="Stat 2"><option value="str">Strength</option><option value="agi" selected>Agility</option><option value="int">Intellect</option><option value="spi">Spirit</option><option value="ap">Attack power</option><option value="sp">Spell power</option><option value="crit">Crit rating</option><option value="haste">Haste rating</option><option value="spen">Spell penetration</option><option value="mp5">Mana per 5</option><option value="hit">Hit rating</option><option value="exp">Expertise rating</option></select><select class="dash-select" id="m-c" aria-label="Stat 3"><option value="str">Strength</option><option value="agi">Agility</option><option value="int">Intellect</option><option value="spi">Spirit</option><option value="ap" selected>Attack power</option><option value="sp">Spell power</option><option value="crit">Crit rating</option><option value="haste">Haste rating</option><option value="spen">Spell penetration</option><option value="mp5">Mana per 5</option><option value="hit">Hit rating</option><option value="exp">Expertise rating</option></select><select class="dash-select" id="m-d" aria-label="Stat 4"><option value="str">Strength</option><option value="agi">Agility</option><option value="int">Intellect</option><option value="spi">Spirit</option><option value="ap">Attack power</option><option value="sp">Spell power</option><option value="crit" selected>Crit rating</option><option value="haste">Haste rating</option><option value="spen">Spell penetration</option><option value="mp5">Mana per 5</option><option value="hit">Hit rating</option><option value="exp">Expertise rating</option></select><select class="dash-select" id="m-e" aria-label="Stat 5"><option value="none" selected>None</option><option value="str">Strength</option><option value="agi">Agility</option><option value="int">Intellect</option><option value="spi">Spirit</option><option value="ap">Attack power</option><option value="sp">Spell power</option><option value="crit">Crit rating</option><option value="haste">Haste rating</option><option value="spen">Spell penetration</option><option value="mp5">Mana per 5</option><option value="hit">Hit rating</option><option value="exp">Expertise rating</option></select></span>
+    <button type="button" class="lc-i" aria-label="Every way an item can split its stat budget between these stats, in 10% steps, valued for the spec. The shape is the best split. Bigger shares cost more budget per point, so the best item is usually a mix. Click a row to compare it." data-tip="Every way an item can split its stat budget between these stats, in 10% steps, valued for the spec. The shape is the best split. Bigger shares cost more budget per point, so the best item is usually a mix. Click a row to compare it.">?</button>
+  </div>
+  <div class="lc-grid">
+    <div class="lc-panel lc-span-8"><div data-draw="mix" data-source="spec_weights spec_builds stat_costs" id="mix-radar" class="lc-mix"></div></div>
+    <div class="lc-panel lc-span-4"><div class="lc-panel-head"><h3>Splits ranked</h3></div><div data-draw="mix-list" data-source="spec_weights spec_builds stat_costs" id="mix-list" class="lc-mixlist"></div></div>
+  </div>
+</div>
+
+<!-- ================= STAT WEIGHTS ================= -->
+<div class="lc-sub" id="weights" data-sub="weights" aria-labelledby="weights-h" hidden>
+  <h2 class="lc-vh" id="weights-h">Stat weights</h2>
+  <div class="lc-toolbar" id="w-tools">
+    <input type="search" id="w-search" class="lc-input" placeholder="Filter specs…" aria-label="Filter specs by name">
+    <button type="button" class="lc-i" aria-label="Click a column to sort by it and rank every spec for that stat. Click a spec for its profile; shift-click a second spec to compare. Hover a cell for its 90% range." data-tip="Click a column to sort by it and rank every spec for that stat. Click a spec for its profile; shift-click a second spec to compare. Hover a cell for its 90% range.">?</button>
+    <div class="lc-seg" role="radiogroup" aria-label="Role">
+      <button type="button" class="lc-seg-b" data-wrole="all" aria-pressed="true">All</button>
+      <button type="button" class="lc-seg-b" data-wrole="Melee" aria-pressed="false">Melee</button>
+      <button type="button" class="lc-seg-b" data-wrole="Ranged" aria-pressed="false">Ranged</button>
+      <button type="button" class="lc-seg-b" data-wrole="Caster" aria-pressed="false">Casters</button>
+    </div>
+    <div class="lc-seg" role="radiogroup" aria-label="Unit">
+      <button type="button" class="lc-seg-b" data-unit="point" aria-pressed="true">Per 10 points</button>
+      <button type="button" class="lc-seg-b" data-unit="budget" aria-pressed="false">Per item budget</button>
+      <button type="button" class="lc-seg-b" data-unit="rank" aria-pressed="false">Rank</button>
+    </div>
+    <div class="lc-seg" role="radiogroup" aria-label="Colour">
+      <button type="button" class="lc-seg-b" data-wcolor="heat" aria-pressed="true">Heat</button>
+      <button type="button" class="lc-seg-b" data-wcolor="class" aria-pressed="false">Class colours</button>
+      <button type="button" class="lc-seg-b" data-wcolor="podium" aria-pressed="false">Top 3</button>
+    </div>
+    <div class="lc-seg" role="radiogroup" aria-label="Columns">
+      <button type="button" class="lc-seg-b" data-wcols="core" aria-pressed="true">Main stats</button>
+      <button type="button" class="lc-seg-b" data-wcols="all" aria-pressed="false">All stats</button>
+    </div>
+  </div>
+  <div class="lc-grid">
+    <div class="lc-panel lc-span-8 lc-flush" id="w-table-panel">
+      <div class="lc-wtable-wrap" data-draw="wtable" data-source="spec_weights spec_builds stat_costs" id="wtable"></div>
+    </div>
+    <div class="lc-span-4 lc-stack">
+      <div class="lc-panel" id="w-spec-panel"><div class="lc-detail-sm" data-draw="wspec" data-source="spec_weights spec_builds stat_costs" id="wspec"></div></div>
+      <div class="lc-panel" id="w-stat-panel"><div class="lc-detail-sm" data-draw="wstat" data-source="spec_weights spec_builds stat_costs" id="wstat"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ITEM MAP ================= -->
+<div class="lc-sub" id="map" data-sub="map" aria-labelledby="map-h" hidden>
+  <h2 class="lc-vh" id="map-h">Item map</h2>
+  <div class="lc-grid">
+    <div class="lc-panel lc-span-3" id="map-controls">
+      <div class="lc-panel-head"><h3>The item <button type="button" class="lc-i" aria-label="Each point on the map is an item that splits its budget between the corner stats. With a fourth stat, the flat map is a slice at the share you set; the pyramid shows every split at once. Budget 60 is about an epic ring or neck; a chest or two-hander is about twice that." data-tip="Each point on the map is an item that splits its budget between the corner stats. With a fourth stat, the flat map is a slice at the share you set; the pyramid shows every split at once. Budget 60 is about an epic ring or neck; a chest or two-hander is about twice that.">?</button></h3></div>
+      <label class="lc-field">Corner A <select class="dash-select" id="t-a" aria-label="Corner A stat"><option value="str" selected>Strength</option><option value="agi">Agility</option><option value="int">Intellect</option><option value="spi">Spirit</option><option value="ap">Attack power</option><option value="rap">Ranged attack power</option><option value="sp">Spell power</option><option value="sp_shadow">Shadow damage</option><option value="sp_fire">Fire damage</option><option value="sp_frost">Frost damage</option><option value="sp_arcane">Arcane damage</option><option value="sp_nature">Nature damage</option><option value="sp_holy">Holy damage</option><option value="hit">Hit rating</option><option value="crit">Crit rating</option><option value="haste">Haste rating</option><option value="exp">Expertise rating</option><option value="spen">Spell penetration</option><option value="mp5">Mana per 5</option></select></label>
+      <label class="lc-field">Corner B <select class="dash-select" id="t-b" aria-label="Corner B stat"><option value="str">Strength</option><option value="agi" selected>Agility</option><option value="int">Intellect</option><option value="spi">Spirit</option><option value="ap">Attack power</option><option value="rap">Ranged attack power</option><option value="sp">Spell power</option><option value="sp_shadow">Shadow damage</option><option value="sp_fire">Fire damage</option><option value="sp_frost">Frost damage</option><option value="sp_arcane">Arcane damage</option><option value="sp_nature">Nature damage</option><option value="sp_holy">Holy damage</option><option value="hit">Hit rating</option><option value="crit">Crit rating</option><option value="haste">Haste rating</option><option value="exp">Expertise rating</option><option value="spen">Spell penetration</option><option value="mp5">Mana per 5</option></select></label>
+      <label class="lc-field">Corner C <select class="dash-select" id="t-c" aria-label="Corner C stat"><option value="str">Strength</option><option value="agi">Agility</option><option value="int">Intellect</option><option value="spi">Spirit</option><option value="ap">Attack power</option><option value="rap">Ranged attack power</option><option value="sp" selected>Spell power</option><option value="sp_shadow">Shadow damage</option><option value="sp_fire">Fire damage</option><option value="sp_frost">Frost damage</option><option value="sp_arcane">Arcane damage</option><option value="sp_nature">Nature damage</option><option value="sp_holy">Holy damage</option><option value="hit">Hit rating</option><option value="crit">Crit rating</option><option value="haste">Haste rating</option><option value="exp">Expertise rating</option><option value="spen">Spell penetration</option><option value="mp5">Mana per 5</option></select></label>
+      <label class="lc-field">Fourth corner <select class="dash-select" id="t-d" aria-label="Fourth corner stat"><option value="none">None</option><option value="str">Strength</option><option value="agi">Agility</option><option value="int">Intellect</option><option value="spi">Spirit</option><option value="ap">Attack power</option><option value="rap">Ranged attack power</option><option value="sp">Spell power</option><option value="sp_shadow">Shadow damage</option><option value="sp_fire">Fire damage</option><option value="sp_frost">Frost damage</option><option value="sp_arcane">Arcane damage</option><option value="sp_nature">Nature damage</option><option value="sp_holy">Holy damage</option><option value="hit">Hit rating</option><option value="crit" selected>Crit rating</option><option value="haste">Haste rating</option><option value="exp">Expertise rating</option><option value="spen">Spell penetration</option><option value="mp5">Mana per 5</option></select></label>
+      <label class="lc-field">Share in the fourth stat <span class="lc-range"><input type="range" id="t-dshare" min="0" max="80" step="5" value="0"><output data-draw="dshare-out">—</output></span></label>
+      <label class="lc-field lc-shared">Item budget <span class="lc-range"><input type="range" id="t-budget" min="10" max="120" step="1" value="60"><output data-draw="tbudget-out">—</output></span></label>
+      <label class="lc-field">Item armor <select class="dash-select" id="t-armor" aria-label="Item armor type">
+        <option value="None" selected>None (neck, ring, cloak, trinket)</option><option value="Cloth">Cloth</option><option value="Leather">Leather</option><option value="Mail">Mail</option><option value="Plate">Plate</option></select></label>
+      <span class="lc-label">View</span>
+      <div class="lc-seg" role="radiogroup" aria-label="View">
+        <button type="button" class="lc-seg-b" data-tview="2d" aria-pressed="true">Flat</button>
+        <button type="button" class="lc-seg-b" data-tview="3d" aria-pressed="false">Terrain</button>
+        <button type="button" class="lc-seg-b" data-tview="pyr" aria-pressed="false">Pyramid</button>
+      </div>
+      <span class="lc-label">Colour by</span>
+      <div class="lc-seg" role="radiogroup" aria-label="Colour by">
+        <button type="button" class="lc-seg-b" data-tcolor="winner" aria-pressed="true">Spec</button>
+        <button type="button" class="lc-seg-b" data-tcolor="claims" aria-pressed="false">Number of claims</button>
+        <button type="button" class="lc-seg-b" data-tcolor="one" aria-pressed="false">One spec</button>
+      </div>
+      <label class="lc-field" id="t-spec-field" hidden>Spec <select class="dash-select" id="t-spec" aria-label="Spec to show"><option value="Warrior Arms">Warrior Arms</option><option value="Warrior Fury (2H)">Warrior Fury (2H)</option><option value="Warrior Fury (DW)">Warrior Fury (DW)</option><option value="Paladin Retribution (Unsealed Wrath)">Paladin Retribution (Unsealed Wrath)</option><option value="Hunter Beast Mastery">Hunter Beast Mastery</option><option value="Hunter Marksmanship">Hunter Marksmanship</option><option value="Hunter Survival (Melee)">Hunter Survival (Melee)</option><option value="Hunter Survival (Weave)">Hunter Survival (Weave)</option><option value="Rogue Assassination (Mutilate)">Rogue Assassination (Mutilate)</option><option value="Rogue Combat (Daggers)">Rogue Combat (Daggers)</option><option value="Rogue Combat (Swords)" selected>Rogue Combat (Swords)</option><option value="Rogue Subtlety">Rogue Subtlety</option><option value="Shaman Elemental">Shaman Elemental</option><option value="Shaman Enhancement">Shaman Enhancement</option><option value="Druid Balance">Druid Balance</option><option value="Druid Feral (Cat)">Druid Feral (Cat)</option><option value="Priest Shadow">Priest Shadow</option><option value="Mage Arcane">Mage Arcane</option><option value="Mage Fire">Mage Fire</option><option value="Mage Frost">Mage Frost</option><option value="Mage Frostfire">Mage Frostfire</option><option value="Warlock Affliction (SM/Ruin)">Warlock Affliction (SM/Ruin)</option><option value="Warlock Affliction (Wrack)">Warlock Affliction (Wrack)</option><option value="Warlock Demonology (Fire Brand)">Warlock Demonology (Fire Brand)</option><option value="Warlock Demonology (Shadow Brand)">Warlock Demonology (Shadow Brand)</option><option value="Warlock Destruction">Warlock Destruction</option></select></label>
+      <span class="lc-label">Show who is</span>
+      <div class="lc-seg" role="radiogroup" aria-label="Show which place">
+        <button type="button" class="lc-seg-b" data-trank="1" aria-pressed="true">1st</button>
+        <button type="button" class="lc-seg-b" data-trank="2" aria-pressed="false">2nd</button>
+        <button type="button" class="lc-seg-b" data-trank="3" aria-pressed="false">3rd</button>
+      </div>
+    </div>
+    <div class="lc-panel lc-span-6" id="map-panel">
+      <div class="lc-panel-head"><h3 data-draw="map-title">—</h3></div>
+      <div class="lc-territory" data-draw="territory" data-source="spec_weights spec_builds stat_costs" id="territory-map"></div>
+    </div>
+    <div class="lc-panel lc-span-3" id="map-legend-panel">
+      <div class="lc-panel-head"><h3>Specs <button type="button" class="lc-i" aria-label="Click a spec to take it out of the map and see who is next." data-tip="Click a spec to take it out of the map and see who is next." data-align="right">?</button></h3><button type="button" class="lc-link" id="map-reset">Show all</button></div>
+      <div class="lc-legend" data-draw="map-legend" data-source="spec_weights spec_builds stat_costs" id="map-legend"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= HEAD TO HEAD ================= -->
+<div class="lc-sub" id="duel" data-sub="duel" aria-labelledby="duel-h" hidden>
+  <h2 class="lc-vh" id="duel-h">Head to head</h2>
+  <div class="lc-toolbar">
+    <label class="lc-inline">From <select class="dash-select" id="d-x" aria-label="Stat on the left"><option value="str" selected>Strength</option><option value="agi">Agility</option><option value="int">Intellect</option><option value="ap">Attack power</option><option value="rap">Ranged attack power</option><option value="sp">Spell power</option><option value="hit">Hit rating</option><option value="crit">Crit rating</option><option value="haste">Haste rating</option><option value="exp">Expertise rating</option><option value="spen">Spell penetration</option><option value="mp5">Mana per 5</option></select></label>
+    <label class="lc-inline">to <select class="dash-select" id="d-y" aria-label="Stat on the right"><option value="str">Strength</option><option value="agi">Agility</option><option value="int">Intellect</option><option value="ap">Attack power</option><option value="rap">Ranged attack power</option><option value="sp" selected>Spell power</option><option value="hit">Hit rating</option><option value="crit">Crit rating</option><option value="haste">Haste rating</option><option value="exp">Expertise rating</option><option value="spen">Spell penetration</option><option value="mp5">Mana per 5</option></select></label>
+    <label class="lc-inline lc-shared">Budget <span class="lc-range"><input type="range" id="d-budget" min="10" max="120" step="1" value="60"><output data-draw="dbudget-out">—</output></span></label>
+    <div class="lc-seg" role="radiogroup" aria-label="Scale">
+      <button type="button" class="lc-seg-b" data-dview="abs" aria-pressed="true">% DPS gained</button>
+      <button type="button" class="lc-seg-b" data-dview="share" aria-pressed="false">% of the leader</button>
+    </div>
+  </div>
+  <div class="lc-chips lc-specchips" data-draw="duel-specs" data-source="spec_builds" aria-label="Specs to compare"></div>
+  <div class="lc-grid">
+    <div class="lc-panel lc-span-8" id="duel-panel"><div class="lc-duel" data-draw="duel" data-source="spec_weights spec_builds stat_costs" id="duel-chart"></div></div>
+    <div class="lc-panel lc-span-4" id="duel-breaks-panel">
+      <div class="lc-panel-head"><h3>Where the item changes hands</h3></div>
+      <div data-draw="duel-breaks" data-source="spec_weights spec_builds stat_costs" id="duel-breaks"></div>
+    </div>
+  </div>
+</div>
+
+</section>
+
+<!-- ================= METHOD ================= -->
+<section class="lc-tabpage" id="method" aria-labelledby="method-h" hidden>
+  <h2 class="lc-vh" id="method-h">Method</h2>
+  <div class="lc-grid">
+    <div class="lc-span-12 lc-kpis" id="kpis">
+      <div class="lc-kpi"><span class="lc-kpi-v" data-draw="kpi-builds" data-source="summary" data-field="builds" data-row="0">—</span><span class="lc-kpi-l">DPS builds simmed</span></div>
+      <div class="lc-kpi"><span class="lc-kpi-v" data-draw="kpi-iter" data-source="summary" data-field="iterations" data-row="0">—</span><span class="lc-kpi-l">fights per build and run</span></div>
+      <div class="lc-kpi"><span class="lc-kpi-v" data-draw="kpi-agree" data-source="agreement" data-field="share_within" data-row="0">—</span><span class="lc-kpi-l">of weights match the sim’s own</span></div>
+      <div class="lc-kpi"><span class="lc-kpi-v" data-draw="kpi-raiders" data-source="roster" data-field="raiders" data-row="0">—</span><span class="lc-kpi-l">raiders imported</span></div>
+    </div>
+    <div class="lc-panel lc-span-6" id="trust-panel">
+      <div class="lc-panel-head"><h3>Check against the sim developers' own weights</h3></div>
+      <div class="lc-scatter" data-draw="validation" data-source="preset_check" id="validation"></div>
+      <p class="lc-takeaway" data-draw="validation-text" data-source="preset_check">—</p>
+    </div>
+    <div class="lc-panel lc-span-6" id="method-panel">
+      <div class="lc-panel-head"><h3>How the numbers were made</h3></div>
+      <ul class="lc-method">
+        <li><b>Source:</b> the open-source WoW Forever sim (wowsims/forever, MIT), code as of 13 December 2026, with its own pre-BiS sets, talents, rotations and consumables, full raid buffs, one boss-level target, 3-minute fights.</li>
+        <li><b>Stat weights:</b> the sim's own stat-weight routine, 5,000 fights per build with a fixed seed, run three times: on the gear as it is, with 40 hit rating (4%) removed, and with 20% more of every gear stat except hit. A point's value is the DPS it adds divided by the build's DPS.</li>
+        <li><b>Item budget:</b> a fit over 4,499 Forever items in the sim's database: cost of each stat × amount, combined with exponent 1.5. Median error 5%. Haste has no items yet, so its cost is assumed equal to crit.</li>
+        <li><b>Raiders:</b> the LootCouncil addon reads equipped items, the stats the game reports, and talents. Talents are matched to the nearest simmed build. The ranking uses the per-point values, not an exact sim of that raider.</li>
+        <li><b>Not counted:</b> procs and on-use effects, set bonuses, weapon speed and type.</li>
+        <li><b>After a hotfix:</b> rerun the same builds; the page reads new weights from its data files.</li>
+      </ul>
+    </div>
+    <div class="lc-panel lc-span-12 lc-flush" id="builds-panel">
+      <div class="lc-panel-head lc-pad"><h3>The builds behind every number</h3></div>
+      <div class="lc-scroll">
+        <table class="lc-table" data-source="spec_builds" data-row-key="spec">
+          <thead><tr><th data-field="spec">Build</th><th data-field="talents">Talents</th><th data-field="gear_set">Gear set</th><th data-field="rotation">Rotation</th><th data-field="weapon_setup">Weapons</th><th data-field="base_dps">Sim DPS</th><th data-field="base_dps_geared">DPS at +20%</th><th data-field="hit_pct_at_gear">Hit from rating</th></tr></thead>
+          <tbody data-draw="builds"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script src="js/core.js"></script><script src="js/loot.js"></script><script src="js/raiders.js"></script><script src="js/examples.js"></script><script src="js/guide.js"></script><script src="js/mix.js"></script><script src="js/weights.js"></script><script src="js/map.js"></script><script src="js/duel.js"></script><script src="js/method.js"></script><script src="js/comp.js"></script><script src="js/bis.js"></script><script src="js/stats.js"></script>
+<script>
+  document.querySelector('.lc').classList.add('lc-static');
+  (function () { const s = document.createElement('span'); s.className = 'lc-stamp'; s.textContent = 'Updated ' + window.LC_STAMP; const m = document.querySelector('.lc-tabs-more'); if (m) m.appendChild(s); })();
+  dash.__runAll();
+</script>
+</body></html>
