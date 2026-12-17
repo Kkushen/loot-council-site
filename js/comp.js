@@ -17,7 +17,7 @@
   ];
   const OFFTANKS = ['Wajo', 'Bald', 'Floowi'];
   const ALTS = [['Kushen', 'Drushen']]; // one player: never in the same raid
-  const LOOT_URL = '/_blob/9f5b4abf8518023d4546dcebb30dbab2';
+  const LOOT_URL = '/_blob/6bd48d188955d34d7390fef63abf482f';
   let LOOT = window.LC_RAID_LOOT ? window.LC_RAID_LOOT.filter((x) => x.raid === RAID) : null, lootBusy = false;
   function loadLoot() {
     if (LOOT || lootBusy) return; lootBusy = true;
