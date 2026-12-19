@@ -7,8 +7,8 @@
   S.editSlot = S.editSlot || null;
   L.follow('raiders', 'raider-detail', 'raider-rank');
   const PATH = 'data/team/raiders';
-  const LEFT = ['Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Wrist'];
-  const RIGHT = ['Hands', 'Waist', 'Legs', 'Feet', 'Finger1', 'Finger2', 'Trinket1', 'Trinket2'];
+  const LEFT = ['Head', 'Neck', 'Shoulder', 'Back', 'Chest', 'Wrist', 'Hands'];
+  const RIGHT = ['Waist', 'Legs', 'Feet', 'Finger1', 'Finger2', 'Trinket1', 'Trinket2'];
   const BOTTOM = ['MainHand', 'OffHand', 'Ranged'];
   // the character pane: weapons under the left column, like the BiS list
   const PANE_LEFT = [...LEFT, ...BOTTOM], PANE_RIGHT = RIGHT;
@@ -561,6 +561,134 @@
   // filters: compact selects in the toolbar
   document.querySelectorAll('[data-rsel]').forEach((s) => s.addEventListener('change', () => { S[s.dataset.rsel] = s.value; dash.draw('raiders'); dash.draw('raider-detail'); }));
 
+  // ---------- stats under the weapons: totals from gear, enchants and set bonuses; hit and expertise against
+  // what this build needs from gear to stop missing (and being dodged) against a level 63 boss ----------
+  function statStrip(r, spec, ench) {
+    const tot = {};
+    for (const s of [...LEFT, ...RIGHT, ...BOTTOM]) {
+      const it = r.items[s]; if (!it) continue;
+      const st = statsOf(it).stats; for (const k in st) if (+st[k]) tot[k] = (tot[k] || 0) + +st[k];
+      const en = +it.enchant > 0 ? ench.get(String(it.enchant)) : null;
+      if (en) for (const k of TOTAL_KEYS) if (+en[k] > 0) tot[k] = (tot[k] || 0) + +en[k];
+    }
+    for (const b of r.bonuses || []) { const st = bonusStat(b); if (st && st.k) tot[st.k] = (tot[st.k] || 0) + b.amount * st.per; }
+    const wrap = el('div', 'lc-dollstats');
+    const role = spec ? spec.role : null;
+    const pct = (v) => (Math.round(v * 10) / 10).toFixed(1);
+    const capped = (label, have, need, tip, cap2) => {
+      const c = el('div', 'lc-ds lc-ds-cap');
+      const ok = have >= need - 0.05;
+      c.classList.add(ok ? 'lc-ds-ok' : 'lc-ds-low');
+      const top = el('div', 'lc-ds-top');
+      const v = el('span', 'lc-ds-v'); v.append(el('b', null, pct(have)), el('span', 'lc-ds-of', ` / ${pct(need)}%`));
+      top.append(el('span', 'lc-ds-l', label), v);
+      const bar = el('div', 'lc-ds-bar'); const fill = el('span'); fill.style.width = Math.min(100, (100 * have) / (need || 1)) + '%'; bar.appendChild(fill);
+      const note = el('div', 'lc-ds-n', ok ? (have - need > 0.15 ? `capped · ${pct(have - need)}% over` : 'capped') : `${pct(need - have)}% short`);
+      if (cap2) note.textContent += ` · white hits ${pct(cap2)}%`;
+      c.append(top, bar, note); c.title = tip;
+      return c;
+    };
+    const plain = (label, v, sub) => { const c = el('div', 'lc-ds'); const top = el('div', 'lc-ds-top'); top.append(el('span', 'lc-ds-l', label), el('b', 'lc-ds-v', v)); c.appendChild(top); if (sub) c.appendChild(el('div', 'lc-ds-n', sub)); return c; };
+    if (spec && spec.hit_cap_rating != null) {
+      const total = role === 'Caster' ? 17 : 8, talents = Math.max(0, total - spec.hit_cap_rating / 10);
+      const dw = spec.weapon_setup === 'Dual wield' && spec.hit_cap2_rating ? spec.hit_cap2_rating / 10 : null;
+      wrap.appendChild(capped('Hit', (tot.hit || 0) / 10, spec.hit_cap_rating / 10,
+        `${role === 'Caster' ? 'Spells' : 'Special attacks'} miss ${total}% against a level 63 boss.${talents > 0.2 ? ` This build's talents cover ${pct(talents)}%,` : ''} so ${pct(spec.hit_cap_rating / 10)}% has to come from gear.`, dw));
+    } else wrap.appendChild(plain('Hit', pct((tot.hit || 0) / 10) + '%'));
+    if (spec && spec.exp_cap_rating != null && role !== 'Caster')
+      wrap.appendChild(capped('Expertise', (tot.exp || 0) / 10, spec.exp_cap_rating / 10, `Attacks from behind are still dodged by a level 63 boss. This build needs ${pct(spec.exp_cap_rating / 10)}% expertise from gear to stop that.`));
+    wrap.appendChild(plain('Crit', pct((tot.crit || 0) / 14) + '%', 'from gear'));
+    const add = (k, label) => { if (tot[k] > 0) wrap.appendChild(plain(label, String(Math.round(tot[k])))); };
+    if (role === 'Caster') { add('sp', 'Spell power'); add('int', 'Intellect'); add('haste', 'Haste'); add('spen', 'Spell pen'); add('mp5', 'MP5'); }
+    else if (role === 'Ranged') { if (tot.ap || tot.rap) wrap.appendChild(plain('Attack power', String(Math.round((tot.ap || 0) + (tot.rap || 0))))); add('agi', 'Agility'); add('haste', 'Haste'); add('arp', 'Armor pen'); }
+    else { add('ap', 'Attack power'); add('str', 'Strength'); add('agi', 'Agility'); add('haste', 'Haste'); add('arp', 'Armor pen'); }
+    return wrap;
+  }
+  // the clicked slot, opened below the character: each item the sim tried in this slot for this raider,
+  // as a card with icon, name, where it drops and the simmed DPS change. Upgrades first; the rest on request.
+  // Hovering a card shows its tooltip in the middle of the character pane.
+  function slotPanel(r, slot, spec, ench, mid) {
+    const it = r.items[slot], info = statsOf(it);
+    const wrap = el('div', 'lc-sp');
+    const head = el('div', 'lc-sp-h');
+    const ttl = el('div', 'lc-sp-t');
+    ttl.append(el('b', null, SLOT_LABEL[slot] || slot), el('span', 'lc-hint', it ? 'now: ' + (it.name || 'item ' + it.id) : 'empty'));
+    const x = el('button', 'lc-btn lc-btn-sm lc-btn-quiet', 'Close'); x.type = 'button';
+    x.addEventListener('click', () => { S.editSlot = null; dash.draw('raider-detail'); });
+    head.append(ttl, x); wrap.appendChild(head);
+    const S2 = sims(), e = S2 && S2.by.get(r.id);
+    const all0 = e && e.slots.get(slot) || [];
+    const all = [];
+    if (it) { const seen = new Set(); for (const y of all0) { if (String(y.cur_id) !== String(it.id) || seen.has(y.name)) continue; seen.add(y.name); all.push(y); } }
+    const loot = L.raidLoot ? L.raidLoot() : null;
+    const byId = new Map((loot || []).map((y) => [String(y.id), y]));
+    const idx = itemsById();
+    const rowOf = (y) => byId.get(String(y.piece_id || y.item_id)) || (idx && idx.map.get(String(y.piece_id || y.item_id))) || null;
+    if (!isSim(r)) wrap.appendChild(el('div', 'lc-hint lc-sp-empty', `${r.name} is not simmed, so there are no upgrade numbers for this slot.`));
+    else if (!all0.length) wrap.appendChild(el('div', 'lc-hint lc-sp-empty', 'Nothing was simmed in this slot.'));
+    else if (!all.length) wrap.appendChild(el('div', 'lc-hint lc-sp-empty', 'The item in this slot changed since the last sim run, so these numbers are out of date.'));
+    else {
+      const ups = all.filter((y) => y.pct >= 0.3), rest = all.filter((y) => y.pct < 0.3);
+      const showAll = S.slotAll === r.id + '|' + slot;
+      const sub = el('div', 'lc-sp-sub', ups.length ? `${ups.length} upgrade${ups.length > 1 ? 's' : ''} in ${r.name}'s gear` : `No upgrade found for ${r.name} in this slot`);
+      wrap.appendChild(sub);
+      const grid = el('div', 'lc-sp-grid');
+      const card = (y) => {
+        const row = rowOf(y);
+        const c = el('div', 'lc-upc' + (y.pct >= 0.3 ? '' : ' lc-upc-dn'));
+        c.dataset.id = String(y.piece_id || y.item_id);
+        const q = row ? (row.q != null ? row.q : row.quality) : 4;
+        c.style.setProperty('--q', L.GAME_Q[+q] || '#a335ee');
+        const ico = L.gameIcon(slotGlyphOf(slot, row), q, row && row.ilvl, 32, y.piece_id || y.item_id);
+        const tx = el('span', 'lc-upc-tx');
+        tx.appendChild(el('span', 'lc-upc-n', y.name));
+        const src = row && row.boss ? `${row.boss} · ${row.raid}` : (y.source || '');
+        tx.appendChild(el('span', 'lc-upc-s', src));
+        const p = el('span', 'lc-pct' + (y.pct >= 1 ? ' lc-big' : '') + (y.pct < 0 ? ' lc-neg' : ''), (y.pct >= 0 ? '+' : '') + y.pct.toFixed(1) + '%');
+        p.title = `${Math.round(y.dps)} DPS against ${Math.round(y.base_dps)} now (wowsims, 1,500 iterations)`;
+        c.append(ico, tx, p);
+        return c;
+      };
+      for (const y of ups) grid.appendChild(card(y));
+      if (showAll) for (const y of rest) grid.appendChild(card(y));
+      wrap.appendChild(grid);
+      if (rest.length) {
+        const more = el('button', 'lc-link lc-sp-more', showAll ? 'Hide the items that are not upgrades' : `Show the ${rest.length} other item${rest.length > 1 ? 's' : ''} simmed here`);
+        more.type = 'button';
+        more.addEventListener('click', () => { S.slotAll = showAll ? null : r.id + '|' + slot; dash.draw('raider-detail'); });
+        wrap.appendChild(more);
+      }
+      // hovering a card: its tooltip in the middle of the character pane
+      const tipOf = (id) => {
+        const y = all.find((z) => String(z.piece_id || z.item_id) === id); const row = y && rowOf(y);
+        if (!row) return null;
+        const base = { ...row, name: row.name || y.name, q: row.q != null ? row.q : row.quality };
+        return L.itemTip(base, { short: true, extra: (tt, line) => { line('lc-tt-h lc-tt-gap', `${y.pct >= 0 ? '+' : ''}${y.pct.toFixed(1)}% for ${r.name}`); } });
+      };
+      let cur = null;
+      grid.addEventListener('mouseover', (ev) => {
+        const c = ev.target.closest ? ev.target.closest('.lc-upc') : null;
+        if (!c || c === cur) return; cur = c;
+        const t2 = tipOf(c.dataset.id); if (t2) mid.replaceChildren(t2);
+      });
+      grid.addEventListener('mouseleave', () => { cur = null; });
+    }
+    // replacing the item by hand (hidden on the public page)
+    const ed = el('div', 'lc-editor');
+    const desc = el('span', 'lc-hint', it ? `${it.name}${info.row ? '' : ' (stats from the game)'}${+it.enchant > 0 ? ' · ' + ((ench.get(String(it.enchant)) || {}).name || 'enchant ' + it.enchant) : ''}` : 'Empty slot');
+    const inp = document.createElement('input'); inp.type = 'search'; inp.setAttribute('list', 'i-list'); inp.placeholder = 'Replace with an item…'; inp.setAttribute('aria-label', `Replace ${slot} for ${r.name}`);
+    inp.addEventListener('change', () => {
+      const idx2 = itemsById(); const row = idx2 && idx2.byName.get(inp.value.trim().toLowerCase());
+      if (!row) return;
+      const items = { ...r.items, [slot]: { id: row.item_id, name: row.name, ilvl: row.ilvl, q: row.quality, enchant: 0, stats: {} } };
+      saveRow(r.id, plainRow({ ...r, items, edited: true }));
+    });
+    const clr = el('button', 'lc-btn lc-btn-sm lc-btn-quiet', 'Empty the slot'); clr.type = 'button';
+    clr.addEventListener('click', () => { const items = { ...r.items }; delete items[slot]; saveRow(r.id, plainRow({ ...r, items, edited: true })); });
+    ed.append(desc, inp, clr);
+    wrap.appendChild(ed);
+    return wrap;
+  }
   // ---------- one raider: paperdoll, totals, talents, editing ----------
   const SLOT_GLYPH = { Finger1: 'Finger', Finger2: 'Finger', Trinket1: 'Trinket', Trinket2: 'Trinket' };
   function slotGlyphOf(slot, row) {
@@ -594,7 +722,7 @@
     else mid.appendChild(el('span', 'lc-slot-e lc-slot-lbl', SLOT_LABEL[slot] || slot));
     b.append(ico, mid);
     if (top) { const p = el('span', 'lc-pct' + (top.pct >= 1 ? ' lc-big' : ''), '+' + top.pct.toFixed(1) + '%'); p.title = `Best simmed upgrade: ${top.name}`; b.appendChild(p); }
-    b.addEventListener('click', () => { S.editSlot = S.editSlot === slot ? null : slot; dash.draw('raider-detail'); });
+    b.addEventListener('click', () => { S.editSlot = S.editSlot === slot ? null : slot; S.slotScroll = !!S.editSlot; dash.draw('raider-detail'); });
     return b;
   }
   // the hover tooltip for a slot: the item, its enchant, and the simmed upgrades for the slot
@@ -620,7 +748,7 @@
           line('lc-tt-h', 'Simmed upgrades');
           for (const x of sf.list.slice(0, 4)) { const d = document.createElement('div'); d.className = 'lc-tt-up'; const b = document.createElement('b'); b.textContent = '+' + x.pct.toFixed(1) + '%'; d.append(b, document.createTextNode(' ' + x.name), Object.assign(document.createElement('span'), { textContent: x.source ? ' · ' + x.source : '' })); tt.appendChild(d); }
         }
-        line('lc-tt-dim lc-tt-w lc-tt-gap', 'Click to replace the item');
+        line('lc-tt-dim lc-tt-w lc-tt-gap', 'Click to see every item simmed in this slot');
       },
     });
   }
@@ -721,7 +849,7 @@
     const ench = enchantsById();
     const mt = matchBuild(r, m);
     const cc = L.classColor(r.class);
-    const view = ['gear', 'bis', 'talents', 'setup', 'stats'].includes(S.rView) ? S.rView : 'gear';
+    const view = ['gear', 'bis', 'talents', 'setup'].includes(S.rView) ? S.rView : 'gear';
 
     // ---- header: who, their build, the numbers that matter, the sim switch
     const hero = el('div', 'lc-rhero'); hero.style.setProperty('--cc', cc);
@@ -765,7 +893,7 @@
 
     // ---- views
     const tabs = el('div', 'lc-rtabs'); tabs.setAttribute('role', 'tablist');
-    for (const [k, t] of [['gear', 'Gear'], ['bis', 'Best in slot'], ['talents', 'Talents'], ['setup', 'Setup'], ['stats', 'Stats']]) {
+    for (const [k, t] of [['gear', 'Gear'], ['bis', 'Best in slot'], ['talents', 'Talents'], ['setup', 'Setup']]) {
       const b = el('button', 'lc-rtab', t); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(view === k));
       if (k === 'bis' && bl && d) b.appendChild(el('span', 'lc-rtab-n', Math.round((100 * d) / bl.dps) + '%'));
       if (k === 'stats') b.classList.add('lc-rtab-end');
@@ -837,27 +965,14 @@
     const right = el('div', 'lc-dollcol lc-dollcol-r'); RIGHT.forEach((s) => right.appendChild(slotTile(r, s, spec, ench)));
     const mid = el('div', 'lc-dollmid');
     const bottom = el('div', 'lc-dollbottom'); BOTTOM.forEach((s) => bottom.appendChild(slotTile(r, s, spec, ench)));
-    doll.append(left, mid, right, bottom);
+    doll.append(left, mid, right, bottom, statStrip(r, spec, ench));
     hoverTips(doll, mid, r, spec, ench);
     box.appendChild(doll);
-    // the open slot: replace or empty it
+    // the open slot: every item simmed in it for this raider, best first, then replace or empty it
     if (S.editSlot) {
-      const slot = S.editSlot, it = r.items[slot], info = statsOf(it);
-      const ed = el('div', 'lc-editor');
-      const t = el('b', null, SLOT_LABEL[slot] || slot);
-      const desc = el('span', 'lc-hint', it ? `${it.name}${info.row ? '' : ' (stats from the game)'} · ${Object.entries(info.stats).map(([k, v]) => `${Math.round(v * 10) / 10} ${k === 'wdps' ? 'wpn DPS' : L.STAT[k] ? L.STAT[k].short : k}`).join(', ') || 'no DPS stats'}${+it.enchant > 0 ? ' · ' + ((ench.get(String(it.enchant)) || {}).name || 'enchant ' + it.enchant) : ''}` : 'Empty slot');
-      const inp = document.createElement('input'); inp.type = 'search'; inp.setAttribute('list', 'i-list'); inp.placeholder = 'Replace with an item…'; inp.setAttribute('aria-label', `Replace ${slot} for ${r.name}`);
-      inp.addEventListener('change', () => {
-        const idx = itemsById(); const row = idx && idx.byName.get(inp.value.trim().toLowerCase());
-        if (!row) return;
-        const items = { ...r.items, [slot]: { id: row.item_id, name: row.name, ilvl: row.ilvl, q: row.quality, enchant: 0, stats: {} } };
-        saveRow(r.id, plainRow({ ...r, items, edited: true }));
-      });
-      const clr = el('button', 'lc-btn lc-btn-sm lc-btn-quiet', 'Empty the slot'); clr.type = 'button';
-      clr.addEventListener('click', () => { const items = { ...r.items }; delete items[slot]; saveRow(r.id, plainRow({ ...r, items, edited: true })); });
-      const x = el('button', 'lc-btn lc-btn-sm lc-btn-quiet', 'Close'); x.type = 'button'; x.addEventListener('click', () => { S.editSlot = null; dash.draw('raider-detail'); });
-      ed.append(t, desc, inp, clr, x);
-      box.appendChild(ed);
+      const sp = slotPanel(r, S.editSlot, spec, ench, mid);
+      box.appendChild(sp);
+      if (S.slotScroll) { S.slotScroll = false; requestAnimationFrame(() => sp.scrollIntoView({ block: 'nearest', behavior: 'smooth' })); }
     }
   });
 

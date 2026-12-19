@@ -9,7 +9,7 @@
   function loadLoot() {
     if (LOOT || loadLoot.busy) return;
     loadLoot.busy = true;
-    fetch('/_blob/6bd48d188955d34d7390fef63abf482f').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    fetch('/_blob/dccfa6238201f34b2b7fa45329496e2f').then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then((d) => { LOOT = d; dash.draw('examples'); dash.draw('loot-search'); })
       .catch(() => { lootErr = 'The raid loot list did not load. Reload the page.'; dash.draw('examples'); });
   }
